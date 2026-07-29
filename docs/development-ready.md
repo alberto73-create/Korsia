@@ -11,7 +11,7 @@ Questa checklist serve per capire se Speed Guard è pronto per un branch/ambient
 - Pulsante principale fisso sopra la safe-area inferiore.
 - Mappa online OpenStreetMap quando c'è rete.
 - Mappa offline locale quando non c'è rete.
-- Service Worker con cache di app shell, database demo e GeoJSON demo.
+- Service Worker con cache di app shell, indice e pacchetto versionato.
 
 ## APK Android Capacitor
 
@@ -31,7 +31,7 @@ Per APK reale servono ancora i passaggi nativi:
 2. Installare la PWA dalla UI browser.
 3. Aprire Dashboard e verificare layout verticale.
 4. Avviare **Modalità guida** e concedere posizione.
-5. Spegnere rete e verificare apertura app, database e mappa offline locale.
+5. Spegnere rete e verificare apertura app, pacchetto e anteprima offline locale.
 6. Provare segnalazione rapida e verifica lista segnalazioni.
 7. Provare impostazioni avvisi e risparmio batteria UI.
 8. Se disponibile APK, installarlo e ripetere gli stessi test.

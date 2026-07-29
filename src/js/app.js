@@ -1,10 +1,11 @@
 import '../css/styles.css';
 import { GPSService } from './gps.js';
 import {
-  autoUpdateDemoPackage,
+  autoUpdatePackages,
+  downloadPackage,
   getMeta,
+  getPackageStates,
   loadCameraPackage,
-  updateDemoPackage,
 } from './database.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { AlertEngine, findRelevantCamera, formatDistance } from './alerts.js';
@@ -23,6 +24,7 @@ const state = {
   cameras: [],
   pkg: null,
   meta: null,
+  packages: [],
   updateStatus: 'Pronto',
   settings: loadSettings(),
   next: null,
@@ -126,8 +128,9 @@ function dashboard() {
         </div>
         <div class="card">
           <div class="label">Database</div>
-          <div class="value">${state.pkg?.lastUpdated ? `Aggiornato ${state.pkg.lastUpdated}` : 'Demo locale'}</div>
-          <div class="muted">${state.cameras.length} controlli conosciuti</div>
+          <div class="value">${state.pkg?.label || 'Nessun pacchetto'}</div>
+          <div class="muted">${state.pkg ? `${state.pkg.coverage} · ${state.cameras.length} record · dati ${state.pkg.lastUpdated}` : 'Copertura non disponibile'}</div>
+          <div class="muted">Fonte: ${state.pkg?.source || 'non disponibile'}</div>
           <div class="muted">Auto update: ${state.updateStatus}</div>
         </div>
         <div class="card span">
@@ -186,18 +189,20 @@ function maps() {
     <main class="screen ${state.screen === 'maps' ? 'active' : ''}">
       <div class="card">
         <h2>Mappe e download</h2>
-        <p class="muted">Una sola vista mappa: online usa OpenStreetMap. Offline, in attesa di una sorgente cartografica locale PMTiles/MBTiles, mostra soltanto un elenco schematico.</p>
+        <p class="muted">I pacchetti elencano esattamente copertura e quantità di record; non rappresentano una mappa stradale completa.</p>
         <a class="secondary download-apk" href="/downloads/speed-guard.apk" download>Scarica APK dal sito</a>
         <p class="muted">Se il file non esiste ancora, carica l'APK generato in <code>public/downloads/speed-guard.apk</code>.</p>
         <div id="mapSlot"></div>
         <div class="list">
-          ${['Italia demo', 'Francia', 'Svizzera', 'Austria', 'Europa'].map((name, index) => `
+          ${state.packages.map((entry) => `
             <div class="download">
               <div>
-                <b>${name}</b>
-                <div class="muted">${index ? 'Non scaricato' : `Scaricato · ${state.pkg?.lastUpdated || 'demo'} · ${state.cameras.length} controlli`}</div>
+                <b>${entry.label}</b>
+                <div class="muted">Copertura: ${entry.coverage} · ${entry.recordCount} record</div>
+                <div class="muted">Fonte: <a href="${entry.sourceUrl}" target="_blank" rel="noreferrer">${entry.source}</a> · ${entry.license} · dati ${entry.lastUpdated}</div>
+                <div class="muted">${entry.localMeta ? `Scaricato: versione ${entry.localMeta.version}` : 'Non scaricato'}</div>
               </div>
-              <button class="secondary" ${index ? 'disabled' : ''} data-update-db="${index === 0 ? 'it-demo' : ''}">${index ? 'Prossimamente' : 'Aggiorna ora'}</button>
+              <button class="secondary" data-update-db="${entry.id}">${entry.localMeta ? 'Aggiorna' : 'Scarica'}</button>
             </div>`).join('')}
         </div>
         <div class="card nested">
@@ -210,6 +215,105 @@ function maps() {
     </main>`;
 }
 
+
+
+function mapDisplay() {
+  return state.online ? realMap() : offlineMap();
+}
+
+function realMap() {
+  const camera = state.next || state.cameras[0];
+
+  if (!state.online || !camera) {
+    return '<div class="card nested"><div class="label">Mappa vera</div><p class="muted">Offline: uso anteprima locale. La mappa OSM richiede internet; i pacchetti offline veri richiedono PMTiles/MBTiles in una fase successiva.</p></div>';
+  }
+
+  const lat = camera.latitude;
+  const lon = camera.longitude;
+  const delta = 0.025;
+  const src = `https://www.openstreetmap.org/export/embed.html?bbox=${lon - delta}%2C${lat - delta}%2C${lon + delta}%2C${lat + delta}&layer=mapnik&marker=${lat}%2C${lon}`;
+
+  return `
+    <div class="real-map-wrap">
+      <iframe class="real-map" title="Mappa OpenStreetMap" src="${src}" loading="lazy"></iframe>
+      <p class="muted">Mappa gratuita OpenStreetMap online. Nessuna posizione utente viene inviata da Speed Guard; il riquadro carica tile OSM dal browser.</p>
+    </div>`;
+}
+
+
+function offlineMap() {
+  if (!state.cameras.length) {
+    return '<div class="offline-map"><span class="muted">Nessun pacchetto offline disponibile.</span></div>';
+  }
+
+  const latitudes = state.cameras.map((camera) => camera.latitude);
+  const longitudes = state.cameras.map((camera) => camera.longitude);
+  const minLat = Math.min(...latitudes);
+  const maxLat = Math.max(...latitudes);
+  const minLon = Math.min(...longitudes);
+  const maxLon = Math.max(...longitudes);
+  const latRange = maxLat - minLat || 1;
+  const lonRange = maxLon - minLon || 1;
+  const toPoint = (camera) => ({
+    x: 40 + ((camera.longitude - minLon) / lonRange) * 720,
+    y: 300 - ((camera.latitude - minLat) / latRange) * 240,
+  });
+  const route = state.cameras.map(toPoint).map((point) => `${point.x},${point.y}`).join(' ');
+  const markers = state.cameras.map((camera) => {
+    const point = toPoint(camera);
+    return `<g><circle cx="${point.x}" cy="${point.y}" r="24" class="offline-marker"/><text x="${point.x}" y="${point.y + 7}" text-anchor="middle" class="offline-marker-text">${camera.speedLimit}</text></g>`;
+  }).join('');
+
+  return `
+    <div class="offline-map-wrap">
+      <div class="label">Mappa offline locale</div>
+      <svg class="offline-map" viewBox="0 0 800 340" role="img" aria-label="Mappa offline dei controlli scaricati">
+        <rect width="800" height="340" rx="22" class="offline-map-bg"/>
+        <path d="M40 280 C220 210 330 235 460 170 S620 82 760 56" class="offline-road secondary-road"/>
+        <polyline points="${route}" class="offline-road"/>
+        ${markers}
+      </svg>
+      <p class="muted">Questa vista usa il pacchetto locale scaricato e resta visibile senza rete. Per strade offline complete servono pacchetti PMTiles/MBTiles.</p>
+    </div>`;
+}
+
+function mapPreview() {
+  if (!state.cameras.length) {
+    return '<div class="mini-map"><span class="muted">Nessun dato mappa disponibile.</span></div>';
+  }
+
+  const latitudes = state.cameras.map((camera) => camera.latitude);
+  const longitudes = state.cameras.map((camera) => camera.longitude);
+  const minLat = Math.min(...latitudes);
+  const maxLat = Math.max(...latitudes);
+  const minLon = Math.min(...longitudes);
+  const maxLon = Math.max(...longitudes);
+  const latRange = maxLat - minLat || 1;
+  const lonRange = maxLon - minLon || 1;
+
+  const points = state.cameras.map((camera) => {
+    const x = 8 + ((camera.longitude - minLon) / lonRange) * 84;
+    const y = 92 - ((camera.latitude - minLat) / latRange) * 84;
+
+    return `<button class="map-point" style="left:${x}%;top:${y}%" title="${camera.roadName} - limite ${camera.speedLimit}">${camera.speedLimit}</button>`;
+  }).join('');
+
+  return `
+    <div class="mini-map" aria-label="Mappa schematica dei record scaricati">
+      <div class="map-grid"></div>
+      <div class="map-road map-road-a"></div>
+      <div class="map-road map-road-b"></div>
+      <div class="map-road map-road-c"></div>
+      ${points}
+    </div>
+    <div class="camera-list">
+      ${state.cameras.map((camera) => `
+        <div>
+          <b>${camera.roadName}</b>
+          <span class="muted">${camera.country} · limite ${camera.speedLimit} · direzione ${camera.direction}°</span>
+        </div>`).join('')}
+    </div>`;
+}
 
 
 function reports() {
@@ -377,10 +481,11 @@ function bind() {
       render();
 
       try {
-        state.pkg = await updateDemoPackage();
+        state.pkg = await downloadPackage(button.dataset.updateDb);
         state.cameras = state.pkg.items;
-        state.meta = await getMeta();
-        state.updateStatus = 'Aggiornato manualmente';
+        state.meta = await getMeta(state.pkg.id);
+        state.packages = await getPackageStates();
+        state.updateStatus = 'Pacchetto verificato e salvato';
       } catch (error) {
         state.updateStatus = `Errore aggiornamento: ${error.message}`;
       }
@@ -419,14 +524,15 @@ function toggleMoto() {
 }
 
 async function refreshPackageFromAutoUpdate() {
-  const result = await autoUpdateDemoPackage({ online: state.online });
-
-  state.pkg = result.package;
-  state.cameras = result.package.items;
-  state.meta = await getMeta();
+  const result = await autoUpdatePackages({ online: state.online });
+  state.pkg = await loadCameraPackage(state.pkg?.id);
+  state.cameras = state.pkg.items;
+  state.meta = await getMeta(state.pkg.id);
+  state.packages = await getPackageStates();
 
   if (result.status === 'updated') state.updateStatus = 'Aggiornato automaticamente';
   if (result.status === 'not-due') state.updateStatus = 'Già aggiornato questa settimana';
+  if (result.status === 'current') state.updateStatus = 'Pacchetti già aggiornati';
   if (result.status === 'offline') state.updateStatus = 'Offline, uso copia locale';
   if (result.status === 'failed') state.updateStatus = 'Aggiornamento fallito, uso copia locale';
 }
@@ -468,7 +574,8 @@ loadCameraPackage()
   .then(async (pkg) => {
     state.pkg = pkg;
     state.cameras = pkg.items;
-    state.meta = await getMeta();
+    state.meta = await getMeta(pkg.id);
+    state.packages = await getPackageStates();
     render();
     await refreshPackageFromAutoUpdate();
     render();

@@ -1,0 +1,16 @@
+{
+  "id": "it-sample",
+  "label": "Campione controlli Italia",
+  "coverage": "Campione limitato: Brescia, Firenze e Roma (non completo)",
+  "country": "IT",
+  "version": "2026-07-01",
+  "dataUpdatedAt": "2026-07-01",
+  "generatedAt": "2026-07-01T00:00:00Z",
+  "source": "Korsia authorized sample dataset",
+  "sourceSlug": "korsia-sample",
+  "sourceUrl": "/data/SOURCES.md",
+  "license": "CC0-1.0",
+  "attribution": "Korsia sample data (CC0-1.0)",
+  "redistributionApproved": true,
+  "input": "source-snapshot.json"
+}

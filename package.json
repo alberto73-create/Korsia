@@ -5,7 +5,9 @@
     "preview": "vite preview --host 0.0.0.0",
     "cap:add:android": "cap add android",
     "cap:sync": "npm run build && cap sync android",
-    "apk:debug": "npm run cap:sync && cd android && gradle assembleDebug"
+    "apk:debug": "npm run cap:sync && cd android && gradle assembleDebug",
+    "data:build": "node scripts/build-camera-packages.mjs data-sources/it-sample/config.json",
+    "test": "node --test"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",

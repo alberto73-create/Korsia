@@ -27,6 +27,7 @@ Aprire l'indirizzo mostrato da Vite. Il GPS reale richiede HTTPS o `localhost`; 
 ## 4. Sincronizzare il progetto Android Capacitor
 
 ```bash
+npm run data:build
 npm run build
 npx cap sync android
 ```
@@ -60,16 +61,17 @@ APK atteso: `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 Il manifest richiede posizione precisa/coarse per Android 6+, `FOREGROUND_SERVICE` per Android 9+, `POST_NOTIFICATIONS` per Android 13+ e `FOREGROUND_SERVICE_LOCATION` per Android 14+. Su Android 13+ il bridge richiede esplicitamente anche il consenso alle notifiche prima di avviare il servizio, così la notifica di tracciamento resta visibile. Il servizio viene avviato solo dall'app visibile dopo il consenso alla posizione; non viene richiesto `ACCESS_BACKGROUND_LOCATION`, non necessario per una sessione di guida avviata in primo piano tramite location foreground service.
 
-## 6. Aggiornare database demo
+## 6. Generare i pacchetti dati
 
-Il database demo è in `public/data/cameras-it-demo.json`. Per modificarlo, aggiornare i record e incrementare `lastUpdated`. Ogni record deve avere `id`, coordinate, `roadName`, `direction`, `speedLimit`, `country`, `source` e `lastUpdated`. Poi eseguire:
+Lo snapshot autorizzato e i metadati di licenza sono in `data-sources/it-sample/`. Per rigenerare pacchetto versionato, indice e checksum eseguire:
 
 ```bash
+npm run data:build
 npm run build
 npx cap sync android
 ```
 
-Nell'app, la schermata **Mappe e download** permette di ricaricare il pacchetto demo in IndexedDB. Il flusso produzione previsto è descritto in `docs/database-updates.md`: manifest pacchetti, download area, validazione checksum, salvataggio atomico e mantenimento dell'ultima copia valida in caso di errore.
+Nell'app, la schermata **Mappe e download** permette di scaricare o aggiornare i pacchetti verificati in IndexedDB. Il flusso implementato è descritto in `docs/database-updates.md`: manifest pacchetti, download area, validazione checksum, salvataggio atomico e mantenimento dell'ultima copia valida in caso di errore.
 
 ## 7. Evoluzioni successive
 

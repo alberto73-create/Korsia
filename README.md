@@ -8,10 +8,10 @@
 
 - Dashboard ad alto contrasto con velocità GPS, limite stimato, stato online/offline e prossimo controllo compatibile.
 - Modalità guida con UI minimale, caratteri molto grandi, vibrazione e avvisi vocali.
-- Database demo Italia salvato localmente in IndexedDB.
+- Pacchetti geografici versionati, verificati con schema e SHA-256, salvati in IndexedDB.
 - Funzionamento offline tramite Service Worker e cache degli asset principali.
 - Logica base per ridurre falsi avvisi usando distanza, direzione di marcia, bearing e direzione del controllo.
-- Schermata **Mappe e download** con Italia demo e aree future.
+- Schermata **Mappe e download** con copertura, record, fonte, licenza e data di ogni pacchetto.
 - Impostazioni per voce, vibrazione, volume e distanze di avviso.
 - Configurazione pronta per Capacitor Android.
 
@@ -63,7 +63,7 @@ La cartella `android/` contiene ed è versionata come progetto Capacitor nativo:
 Nel MVP i dati sono dimostrativi e vivono in:
 
 ```text
-public/data/cameras-it-demo.json
+public/data/packages/index.v1.json
 ```
 
 Ogni elemento contiene almeno:
@@ -78,16 +78,16 @@ Ogni elemento contiene almeno:
 - `source`: origine del pacchetto;
 - `lastUpdated`: data aggiornamento record.
 
-All'avvio `src/js/database.js` carica il JSON demo, lo salva in IndexedDB e lo riusa anche offline. La schermata **Mappe e download** permette di forzare il ricaricamento del pacchetto demo locale.
+All'avvio `src/js/database.js` carica l’indice versionato e il pacchetto selezionato, lo salva in IndexedDB e lo riusa anche offline. La schermata **Mappe e download** permette di forzare il ricaricamento del pacchetto geografico verificato.
 
 ## Aggiornamenti database e mappe: flusso previsto
 
 ### MVP attuale
 
-1. L'app prova a caricare il pacchetto locale demo Italia.
+1. L'app prova a caricare il pacchetto locale installato.
 2. Se IndexedDB contiene già una versione, usa quella per garantire continuità offline.
 3. Una volta a settimana, se il dispositivo è online, l'app prova un controllo automatico e aggiorna IndexedDB.
-4. Se l'utente preme **Aggiorna ora**, l'app forza l'aggiornamento manuale del pacchetto demo.
+4. Se l'utente preme **Aggiorna ora**, l'app forza l'aggiornamento manuale dei pacchetti installati.
 5. Se il download/lettura fallisce, resta valida l'ultima copia locale funzionante.
 
 ### Evoluzione produzione
@@ -156,7 +156,7 @@ src/
   js/vibration.js
   js/offline.js
 public/
-  data/cameras-it-demo.json
+  data/packages/index.v1.json
   assets/icon.svg
   manifest.json
   service-worker.js
@@ -194,6 +194,6 @@ La modalità guida include un risparmio batteria UI: quando non ci sono eventi e
 ## Limiti noti dell'MVP
 
 - Gli avvisi vocali/UI dipendono dal runtime WebView: il Foreground Service mantiene il GPS a schermo spento, ma Android può sospendere il JavaScript.
-- Il database è demo, non dati reali certificati.
+- Il pacchetto incluso è un campione sintetico CC0 a copertura limitata, non un censimento di postazioni reali.
 - La logica anti falsi avvisi non sostituisce il map matching.
 - La build APK richiede ambiente Android completo e dipendenze npm installabili.

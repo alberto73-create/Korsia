@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-07-01T00:00:00Z",
+  "packages": [
+    {
+      "id": "it-sample",
+      "label": "Campione controlli Italia",
+      "coverage": "Campione limitato: Brescia, Firenze e Roma (non completo)",
+      "version": "2026-07-01",
+      "lastUpdated": "2026-07-01",
+      "source": "Korsia authorized sample dataset",
+      "sourceUrl": "/data/SOURCES.md",
+      "license": "CC0-1.0",
+      "recordCount": 3,
+      "sizeBytes": 1497,
+      "checksumSha256": "2111a081c03785cfa7ced5f15a74e65fdf29c56eb7cb0191acec93a4e16db0df",
+      "url": "/data/packages/it-sample/2026-07-01.json"
+    }
+  ]
+}
