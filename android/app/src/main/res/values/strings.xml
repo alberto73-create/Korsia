@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Speed Guard</string>
+    <string name="title_activity_main">Speed Guard</string>
+    <string name="package_name">com.speedguard.app</string>
+    <string name="custom_url_scheme">com.speedguard.app</string>
+    <string name="tracking_channel_name">Guida attiva</string>
+    <string name="tracking_channel_description">Posizione usata durante il tracciamento di guida</string>
+    <string name="tracking_notification_title">Speed Guard è attivo</string>
+    <string name="tracking_notification_text">Tracciamento della posizione durante la guida</string>
+    <string name="tracking_notification_stop">Interrompi</string>
+</resources>
