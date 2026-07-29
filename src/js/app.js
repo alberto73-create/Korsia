@@ -16,6 +16,9 @@ const state = {
   moto: false,
   online: navigator.onLine,
   pos: null,
+  gpsStatus: 'disabled',
+  gpsError: null,
+  gpsApiUnavailable: false,
   cameras: [],
   pkg: null,
   meta: null,
@@ -106,6 +109,7 @@ function dashboard() {
   return `
     <main class="screen ${state.screen === 'dashboard' ? 'active' : ''}">
       <section class="grid">
+        ${gpsCard()}
         <div class="card speed-card ${speedStatusClass()}">
           <div class="label">Velocità GPS</div>
           ${limitBadge()}
@@ -129,6 +133,27 @@ function dashboard() {
         </div>
       </section>
     </main>`;
+}
+
+const gpsLabels = {
+  disabled: 'GPS disattivato',
+  'requesting-permission': 'Richiesta permesso',
+  searching: 'Ricerca posizione',
+  active: 'GPS attivo',
+  error: 'Errore GPS',
+  simulation: 'Simulazione GPS',
+};
+
+function gpsCard() {
+  const running = ['requesting-permission', 'searching', 'active', 'simulation'].includes(state.gpsStatus);
+  return `
+    <div class="card span gps-card" role="status" aria-live="polite">
+      <div class="label">Stato posizione</div>
+      <div class="gps-status gps-${state.gpsStatus}">${gpsLabels[state.gpsStatus]}</div>
+      ${state.gpsError ? `<p class="danger">${state.gpsError}</p>` : ''}
+      <button class="${running ? 'secondary' : 'primary'}" id="toggleGps">${running ? 'Disattiva GPS' : 'Attiva GPS'}</button>
+      ${state.gpsApiUnavailable ? '<button class="secondary" id="startGpsDemo">Usa simulazione demo</button><p class="muted">La simulazione parte solo su tua scelta e non usa una posizione reale.</p>' : ''}
+    </div>`;
 }
 
 function moto() {
@@ -374,6 +399,23 @@ function bind() {
 
   $('#toggleMoto').onclick = toggleMoto;
 
+  const toggleGpsButton = $('#toggleGps');
+  if (toggleGpsButton) {
+    toggleGpsButton.onclick = () => {
+      if (['requesting-permission', 'searching', 'active', 'simulation'].includes(state.gpsStatus)) gps.stop();
+      else gps.start();
+    };
+  }
+
+  const startGpsDemoButton = $('#startGpsDemo');
+  if (startGpsDemoButton) {
+    startGpsDemoButton.onclick = () => {
+      state.gpsApiUnavailable = false;
+      state.gpsError = null;
+      gps.startDemo();
+    };
+  }
+
   ['voice', 'vibration', 'shareReports', 'batterySaver'].forEach((key) => {
     const input = $(`#${key}`);
     if (input) input.onchange = () => updateSetting(key, input.checked);
@@ -468,12 +510,6 @@ function toggleMoto() {
   state.moto = !state.moto;
   state.screen = state.moto ? 'moto' : 'dashboard';
 
-  if (state.moto) {
-    gps.start();
-  } else {
-    gps.stop();
-  }
-
   render();
 }
 
@@ -497,7 +533,23 @@ gps.addEventListener('position', (event) => {
   render();
 });
 
-gps.addEventListener('error', (event) => console.warn(event.detail));
+const gpsErrorMessages = {
+  PERMISSION_DENIED: 'Permesso di localizzazione negato. Abilitalo nelle impostazioni del dispositivo e riprova.',
+  POSITION_UNAVAILABLE: 'Posizione non disponibile. Controlla che la localizzazione del dispositivo sia attiva.',
+  TIMEOUT: 'Tempo scaduto durante la ricerca della posizione. Riprova in un luogo con migliore ricezione.',
+};
+
+gps.addEventListener('status', (event) => {
+  const { status, code, apiUnavailable = false } = event.detail;
+  state.gpsStatus = status;
+  state.gpsError = status === 'error'
+    ? (gpsErrorMessages[code] || 'Non è stato possibile avviare il GPS.')
+    : null;
+  state.gpsApiUnavailable = apiUnavailable;
+  render();
+});
+
+window.addEventListener('pagehide', () => gps.stop());
 
 onNetworkChange((online) => {
   state.online = online;
