@@ -535,6 +535,7 @@ gps.addEventListener('position', (event) => {
 
 const gpsErrorMessages = {
   PERMISSION_DENIED: 'Permesso di localizzazione negato. Abilitalo nelle impostazioni del dispositivo e riprova.',
+  NOTIFICATION_PERMISSION_DENIED: 'Permesso notifiche negato. È necessario per mostrare il tracciamento attivo in background.',
   POSITION_UNAVAILABLE: 'Posizione non disponibile. Controlla che la localizzazione del dispositivo sia attiva.',
   TIMEOUT: 'Tempo scaduto durante la ricerca della posizione. Riprova in un luogo con migliore ricezione.',
 };
