@@ -6,6 +6,7 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSObject;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -19,6 +20,21 @@ import com.getcapacitor.annotation.PluginMethod;
         permissions = @Permission(alias = "notifications", strings = Manifest.permission.POST_NOTIFICATIONS)
 )
 public class BackgroundLocationPlugin extends Plugin {
+    static final String PREFS = "speed_guard_background";
+    static final String CAMERAS = "cameras";
+    static final String ALERT_DISTANCE = "alert_distance";
+
+    @PluginMethod
+    public void configure(PluginCall call) {
+        JSArray cameras = call.getArray("cameras", new JSArray());
+        int alertDistance = call.getInt("alertDistance", 250);
+        getContext().getSharedPreferences(PREFS, 0).edit()
+                .putString(CAMERAS, cameras.toString())
+                .putInt(ALERT_DISTANCE, Math.max(50, alertDistance))
+                .apply();
+        call.resolve();
+    }
+
     @PluginMethod
     public void start(PluginCall call) {
         if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.ACCESS_FINE_LOCATION)

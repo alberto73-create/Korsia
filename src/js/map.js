@@ -21,7 +21,10 @@ function loadLeaflet() {
     script.src = LEAFLET_JS;
     script.crossOrigin = '';
     script.onload = () => resolve(window.L);
-    script.onerror = () => reject(new Error('Leaflet non disponibile'));
+    script.onerror = () => {
+      leafletPromise = undefined;
+      reject(new Error('Leaflet non disponibile'));
+    };
     document.head.append(script);
   });
   return leafletPromise;
@@ -33,6 +36,7 @@ host.innerHTML = `
   <div class="map-online-panel">
     <div class="leaflet-map" aria-label="Mappa OpenStreetMap con posizione e controlli"></div>
     <button class="secondary map-recenter" type="button">Riposiziona sulla posizione corrente</button>
+    <p class="warn map-load-error" hidden></p>
     <p class="muted">Cartografia © OpenStreetMap contributors. In modalità online le tile vengono richieste ai server OpenStreetMap.</p>
   </div>
   <div class="map-offline-panel" role="region" aria-label="Elenco schematico dei controlli offline">
@@ -46,6 +50,7 @@ const onlinePanel = host.querySelector('.map-online-panel');
 const offlinePanel = host.querySelector('.map-offline-panel');
 const cameraList = host.querySelector('.map-camera-list');
 const recenterButton = host.querySelector('.map-recenter');
+const mapLoadError = host.querySelector('.map-load-error');
 
 let map;
 let tileLayer;
@@ -138,6 +143,7 @@ function updatePositionMarker() {
 async function ensureMap() {
   if (map || !online || loadFailed) return;
   try {
+    mapLoadError.hidden = true;
     const L = await loadLeaflet();
     if (!online || map) return;
     map = L.map(mapElement, { zoomControl: true });
@@ -154,7 +160,8 @@ async function ensureMap() {
     setTimeout(() => map.invalidateSize(), 0);
   } catch (error) {
     loadFailed = true;
-    onlinePanel.innerHTML = '<p class="warn">La libreria mappa non è disponibile. Controlla la connessione e ricarica la pagina.</p>';
+    mapLoadError.textContent = 'La libreria mappa non è disponibile. Controlla la connessione e riprova.';
+    mapLoadError.hidden = false;
   }
 }
 
@@ -174,9 +181,11 @@ export function mountMap(slot, data) {
 }
 
 export function updateMap(data) {
+  const returnedOnline = !online && data.online;
   cameras = data.cameras || [];
   position = data.pos || null;
   online = data.online;
+  if (returnedOnline) loadFailed = false;
   onlinePanel.hidden = !online;
   offlinePanel.hidden = online;
   renderOfflineList();

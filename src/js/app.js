@@ -29,6 +29,7 @@ const state = {
   settings: loadSettings(),
   next: null,
   reports: loadReports(),
+  apkRelease: null,
 };
 
 const gps = new GPSService();
@@ -185,13 +186,16 @@ function moto() {
 }
 
 function maps() {
+  const apkDownload = state.apkRelease
+    ? `<a class="secondary download-apk" href="${state.apkRelease.url}" download>Scarica APK ${state.apkRelease.version}</a>
+       <p class="muted">SHA-256: <code>${state.apkRelease.sha256}</code></p>`
+    : '<button class="secondary download-apk" type="button" disabled>APK non ancora disponibile</button>';
   return `
     <main class="screen ${state.screen === 'maps' ? 'active' : ''}">
       <div class="card">
         <h2>Mappe e download</h2>
         <p class="muted">I pacchetti elencano esattamente copertura e quantità di record; non rappresentano una mappa stradale completa.</p>
-        <a class="secondary download-apk" href="/downloads/speed-guard.apk" download>Scarica APK dal sito</a>
-        <p class="muted">Se il file non esiste ancora, carica l'APK generato in <code>public/downloads/speed-guard.apk</code>.</p>
+        ${apkDownload}
         <div id="mapSlot"></div>
         <div class="list">
           ${state.packages.map((entry) => `
@@ -513,6 +517,7 @@ function updateSetting(key, value) {
   state.settings[key] = value;
   saveSettings(state.settings);
   engine = new AlertEngine(state.settings);
+  gps.configureBackground(state.cameras, state.settings).catch(console.warn);
   render();
 }
 
@@ -570,10 +575,20 @@ onNetworkChange((online) => {
 });
 
 registerServiceWorker();
+fetch('/downloads/release.json', { cache: 'no-store' })
+  .then((response) => response.ok ? response.json() : null)
+  .then((release) => {
+    if (release?.url && release?.version && /^[a-f0-9]{64}$/.test(release?.sha256)) {
+      state.apkRelease = release;
+      render();
+    }
+  })
+  .catch(() => {});
 loadCameraPackage()
   .then(async (pkg) => {
     state.pkg = pkg;
     state.cameras = pkg.items;
+    await gps.configureBackground(state.cameras, state.settings).catch(console.warn);
     state.meta = await getMeta(pkg.id);
     state.packages = await getPackageStates();
     render();
