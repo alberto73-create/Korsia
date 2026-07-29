@@ -578,7 +578,7 @@ registerServiceWorker();
 fetch('/downloads/release.json', { cache: 'no-store' })
   .then((response) => response.ok ? response.json() : null)
   .then((release) => {
-    if (release?.url && release?.version && /^[a-f0-9]{64}$/.test(release?.sha256)) {
+    if (release?.available === true && release?.url && release?.version && /^[a-f0-9]{64}$/.test(release?.sha256)) {
       state.apkRelease = release;
       render();
     }
