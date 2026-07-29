@@ -1,3 +1,9 @@
+import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Geolocation } from '@capacitor/geolocation';
+
+const BackgroundLocation = registerPlugin('BackgroundLocation');
+const WATCH_OPTIONS = { enableHighAccuracy: true, maximumAge: 1000, timeout: 12000 };
+
 export class GPSService extends EventTarget {
   constructor() {
     super();
@@ -5,45 +11,87 @@ export class GPSService extends EventTarget {
     this.last = null;
     this.sim = null;
     this.mode = 'disabled';
+    this.run = 0;
+    this.native = Capacitor.isNativePlatform();
   }
 
   start() {
-    if (this.watchId !== null || this.sim !== null) return false;
-
-    if (!navigator.geolocation) {
-      this.setStatus('error', { code: 'POSITION_UNAVAILABLE', apiUnavailable: true });
-      return false;
-    }
-
+    if (this.watchId !== null || this.sim !== null || this.mode === 'requesting-permission') return false;
+    const run = ++this.run;
     this.last = null;
     this.setStatus('requesting-permission');
-    this.watchId = navigator.geolocation.watchPosition(
-      (position) => this.handle(position, 'gps'),
-      (error) => this.handleError(error),
-      { enableHighAccuracy: true, maximumAge: 1000, timeout: 12000 },
-    );
-    this.setStatus('searching');
+    if (this.native) this.startNative(run);
+    else this.startWeb(run);
     return true;
   }
 
-  stop() {
-    if (this.watchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(this.watchId);
-    if (this.sim !== null) clearInterval(this.sim);
+  async startNative(run) {
+    try {
+      let permission = await Geolocation.checkPermissions();
+      if (permission.location !== 'granted') permission = await Geolocation.requestPermissions({ permissions: ['location'] });
+      if (run !== this.run) return;
+      if (permission.location !== 'granted') throw { code: 'PERMISSION_DENIED' };
+
+      await BackgroundLocation.start();
+      if (run !== this.run) {
+        await BackgroundLocation.stop();
+        return;
+      }
+      this.setStatus('searching');
+      const watchId = await Geolocation.watchPosition(WATCH_OPTIONS, (position, error) => {
+        if (run !== this.run) return;
+        if (error) this.handleError(error);
+        else if (position) this.handle(position, 'gps');
+      });
+      if (run !== this.run) await Geolocation.clearWatch({ id: watchId });
+      else this.watchId = watchId;
+    } catch (error) {
+      if (run === this.run) this.handleError(error);
+    }
+  }
+
+  startWeb(run) {
+    if (!navigator.geolocation) {
+      this.setStatus('error', { code: 'POSITION_UNAVAILABLE', apiUnavailable: true });
+      return;
+    }
+    this.watchId = navigator.geolocation.watchPosition(
+      (position) => run === this.run && this.handle(position, 'gps'),
+      (error) => run === this.run && this.handleError(error),
+      WATCH_OPTIONS,
+    );
+    this.setStatus('searching');
+  }
+
+  async stop() {
+    ++this.run;
+    const watchId = this.watchId;
     this.watchId = null;
+    if (watchId !== null) {
+      if (this.native) await Geolocation.clearWatch({ id: watchId }).catch(() => {});
+      else navigator.geolocation?.clearWatch(watchId);
+    }
+    if (this.native) await BackgroundLocation.stop().catch(() => {});
+    if (this.sim !== null) clearInterval(this.sim);
     this.sim = null;
     this.last = null;
     this.setStatus('disabled');
   }
 
   handleError(error) {
-    if (this.watchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(this.watchId);
+    const watchId = this.watchId;
     this.watchId = null;
+    if (watchId !== null) {
+      if (this.native) Geolocation.clearWatch({ id: watchId }).catch(() => {});
+      else navigator.geolocation?.clearWatch(watchId);
+    }
+    if (this.native) BackgroundLocation.stop().catch(() => {});
     this.setStatus('error', { code: gpsErrorCode(error), originalError: error });
   }
 
   startDemo() {
     if (this.watchId !== null || this.sim !== null) return false;
-
+    ++this.run;
     let latitude = 45.696;
     let longitude = 10.221;
     const heading = 35;
@@ -52,10 +100,7 @@ export class GPSService extends EventTarget {
     this.sim = setInterval(() => {
       latitude += 0.00045;
       longitude += 0.00032;
-      this.handle({
-        timestamp: Date.now(),
-        coords: { latitude, longitude, accuracy: 8, speed: 20, heading },
-      }, 'simulation');
+      this.handle({ timestamp: Date.now(), coords: { latitude, longitude, accuracy: 8, speed: 20, heading } }, 'simulation');
     }, 2000);
     return true;
   }
@@ -71,17 +116,10 @@ export class GPSService extends EventTarget {
     const heading = c.heading ?? this.bearing(this.last, c);
     this.last = { latitude: c.latitude, longitude: c.longitude, time: pos.timestamp };
     if (source === 'gps' && this.mode !== 'active') this.setStatus('active');
-    this.dispatchEvent(new CustomEvent('position', {
-      detail: {
-        latitude: c.latitude,
-        longitude: c.longitude,
-        accuracy: c.accuracy,
-        speed,
-        heading,
-        timestamp: pos.timestamp,
-        source,
-      },
-    }));
+    this.dispatchEvent(new CustomEvent('position', { detail: {
+      latitude: c.latitude, longitude: c.longitude, accuracy: c.accuracy,
+      speed, heading, timestamp: pos.timestamp, source,
+    } }));
   }
 
   estimate(c) {
@@ -99,7 +137,7 @@ export class GPSService extends EventTarget {
 
 function gpsErrorCode(error) {
   return ({ 1: 'PERMISSION_DENIED', 2: 'POSITION_UNAVAILABLE', 3: 'TIMEOUT' })[error?.code]
-    || error?.code
+    || (String(error?.code).includes('DENIED') ? 'PERMISSION_DENIED' : error?.code)
     || 'POSITION_UNAVAILABLE';
 }
 

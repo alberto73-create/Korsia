@@ -46,7 +46,6 @@ npm run preview
 
 ```bash
 npm run build
-npx cap add android
 npx cap sync android
 npm run apk:debug
 ```
@@ -57,7 +56,7 @@ L'APK debug viene generato normalmente in:
 android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-La cartella `android/` è predisposta per il progetto Capacitor; dopo `npx cap add android` verrà popolata con il progetto nativo.
+La cartella `android/` contiene ed è versionata come progetto Capacitor nativo: non eseguire di nuovo `cap add`, ma sincronizzarla dopo ogni build web.
 
 ## Come funziona il database autovelox/controlli
 
@@ -176,7 +175,7 @@ Speed Guard elabora la posizione localmente sul dispositivo. Non richiede accoun
 2. Copiare il file `.apk` sul telefono, oppure caricarlo in `public/downloads/speed-guard.apk` per farlo scaricare direttamente dal sito.
 3. Su Android aprire il file e autorizzare l'installazione da origini sconosciute per il browser/file manager usato.
 4. Installare l'app, aprirla e concedere il permesso posizione.
-5. Per uso reale in guida servirà la versione Capacitor con Foreground Service Android per GPS a schermo spento.
+5. Nell'APK Capacitor la modalità guida avvia un Foreground Service Android, visibile tramite notifica persistente, per mantenere la richiesta GPS a schermo spento.
 
 ## Visionare mappe, controlli e segnalazioni
 
@@ -194,7 +193,7 @@ La modalità guida include un risparmio batteria UI: quando non ci sono eventi e
 
 ## Limiti noti dell'MVP
 
-- GPS in background affidabile a schermo spento richiede Foreground Service Android nativo.
+- Gli avvisi vocali/UI dipendono dal runtime WebView: il Foreground Service mantiene il GPS a schermo spento, ma Android può sospendere il JavaScript.
 - Il database è demo, non dati reali certificati.
 - La logica anti falsi avvisi non sostituisce il map matching.
 - La build APK richiede ambiente Android completo e dipendenze npm installabili.
