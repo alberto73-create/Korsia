@@ -11,6 +11,7 @@ import { loadSettings, saveSettings } from './settings.js';
 import { AlertEngine, findRelevantCamera, formatDistance } from './alerts.js';
 import { onNetworkChange, registerServiceWorker } from './offline.js';
 import { addReport, clearReports, loadReports, removeReport, reportTypes, shareReportToGoogleSheet } from './reports.js';
+import { detachMap, mountMap, updateMap } from './map.js';
 
 const state = {
   screen: 'dashboard',
@@ -38,6 +39,8 @@ const kmh = () => Math.round(state.pos?.speed || 0);
 const limit = () => state.next?.speedLimit || '—';
 
 function render() {
+  // Preserve the map DOM and its Leaflet instance while the surrounding UI changes.
+  detachMap();
   document.getElementById('app').innerHTML = `
     <div class="app ${batterySaverClass()}">
       <header class="topbar">
@@ -68,6 +71,7 @@ function render() {
     </div>`;
 
   bind();
+  mountMap(document.getElementById('mapSlot'), state);
 }
 
 function tab(id, label) {
@@ -188,7 +192,7 @@ function maps() {
         <p class="muted">I pacchetti elencano esattamente copertura e quantità di record; non rappresentano una mappa stradale completa.</p>
         <a class="secondary download-apk" href="/downloads/speed-guard.apk" download>Scarica APK dal sito</a>
         <p class="muted">Se il file non esiste ancora, carica l'APK generato in <code>public/downloads/speed-guard.apk</code>.</p>
-        ${mapDisplay()}
+        <div id="mapSlot"></div>
         <div class="list">
           ${state.packages.map((entry) => `
             <div class="download">
@@ -379,7 +383,7 @@ function privacy() {
     <main class="screen ${state.screen === 'privacy' ? 'active' : ''}">
       <div class="card">
         <h2>Privacy e sicurezza</h2>
-        <p>Nessun account richiesto. La posizione viene elaborata sul dispositivo per calcolare velocità e avvisi preventivi. Non viene inviata a server esterni.</p>
+        <p>Nessun account richiesto. La posizione viene elaborata sul dispositivo per calcolare velocità e avvisi preventivi. Il marker GPS non viene inviato dall'app; quando apri la mappa online, il fornitore OpenStreetMap riceve però le normali richieste delle tile relative all'area visualizzata.</p>
         <p>Il database è salvato offline; gli aggiornamenti scaricano solo pacchetti dati anonimi.</p>
         <p class="warn">Speed Guard aiuta la guida consapevole: rispetta sempre limiti e condizioni della strada.</p>
       </div>
@@ -537,6 +541,7 @@ gps.addEventListener('position', (event) => {
   state.pos = event.detail;
   state.next = findRelevantCamera(state.pos, state.cameras, state.settings);
   engine.process(state.pos, state.next);
+  updateMap(state);
   render();
 });
 
