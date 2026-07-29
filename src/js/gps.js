@@ -28,9 +28,11 @@ export class GPSService extends EventTarget {
   async startNative(run) {
     try {
       let permission = await Geolocation.checkPermissions();
-      if (permission.location !== 'granted') permission = await Geolocation.requestPermissions({ permissions: ['location'] });
+      if (!hasLocationPermission(permission)) {
+        permission = await Geolocation.requestPermissions({ permissions: ['location'] });
+      }
       if (run !== this.run) return;
-      if (permission.location !== 'granted') throw { code: 'PERMISSION_DENIED' };
+      if (!hasLocationPermission(permission)) throw { code: 'PERMISSION_DENIED' };
 
       await BackgroundLocation.start();
       if (run !== this.run) {
@@ -137,8 +139,13 @@ export class GPSService extends EventTarget {
 
 function gpsErrorCode(error) {
   return ({ 1: 'PERMISSION_DENIED', 2: 'POSITION_UNAVAILABLE', 3: 'TIMEOUT' })[error?.code]
+    || (error?.code === 'NOTIFICATION_PERMISSION_DENIED' ? error.code : null)
     || (String(error?.code).includes('DENIED') ? 'PERMISSION_DENIED' : error?.code)
     || 'POSITION_UNAVAILABLE';
+}
+
+function hasLocationPermission(permission) {
+  return permission.location === 'granted' || permission.coarseLocation === 'granted';
 }
 
 export function distanceMeters(a,b){const R=6371000,φ1=a.latitude*Math.PI/180,φ2=b.latitude*Math.PI/180,Δφ=(b.latitude-a.latitude)*Math.PI/180,Δλ=(b.longitude-a.longitude)*Math.PI/180;const x=Math.sin(Δφ/2)**2+Math.cos(φ1)*Math.cos(φ2)*Math.sin(Δλ/2)**2;return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}

@@ -47,7 +47,7 @@ APK atteso: `android/app/build/outputs/apk/debug/app-debug.apk`.
 2. Toccare il file `.apk`.
 3. Se Android lo richiede, abilitare **Installa app sconosciute** per il browser o file manager usato.
 4. Completare l'installazione.
-5. Aprire Speed Guard e concedere il permesso posizione.
+5. Aprire Speed Guard e concedere i permessi di posizione e notifica. Su Android 12+ è accettata anche la posizione approssimativa, con precisione inferiore.
 6. Per test a schermo spento usare la build Capacitor e verificare la notifica persistente **Speed Guard è attivo**.
 
 ## 5.2 Posizione e ciclo di vita
@@ -58,7 +58,7 @@ APK atteso: `android/app/build/outputs/apk/debug/app-debug.apk`.
 - **App rimossa dalle attività recenti:** il servizio è `START_STICKY` e `stopWithTask=false`, quindi Android può mantenerlo o ricrearlo. Il sistema, il riavvio, **Forza arresto**, la revoca dei permessi o i criteri energetici del produttore possono comunque terminarlo.
 - **Arresto esplicito:** il pulsante dell'app chiama `stop()`, cancella anche l'ID asincrono di Capacitor e ferma il servizio; l'azione **Interrompi** nella notifica rimuove gli aggiornamenti e termina il servizio.
 
-Il manifest richiede posizione precisa/coarse per Android 6+, `FOREGROUND_SERVICE` per Android 9+, `POST_NOTIFICATIONS` per Android 13+ e `FOREGROUND_SERVICE_LOCATION` per Android 14+. Il servizio viene avviato solo dall'app visibile dopo il consenso alla posizione; non viene richiesto `ACCESS_BACKGROUND_LOCATION`, non necessario per una sessione di guida avviata in primo piano tramite location foreground service.
+Il manifest richiede posizione precisa/coarse per Android 6+, `FOREGROUND_SERVICE` per Android 9+, `POST_NOTIFICATIONS` per Android 13+ e `FOREGROUND_SERVICE_LOCATION` per Android 14+. Su Android 13+ il bridge richiede esplicitamente anche il consenso alle notifiche prima di avviare il servizio, così la notifica di tracciamento resta visibile. Il servizio viene avviato solo dall'app visibile dopo il consenso alla posizione; non viene richiesto `ACCESS_BACKGROUND_LOCATION`, non necessario per una sessione di guida avviata in primo piano tramite location foreground service.
 
 ## 6. Aggiornare database demo
 
