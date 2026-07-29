@@ -1,0 +1,10 @@
+{
+  "version": 0.6,
+  "generator": "Korsia authorized synthetic snapshot",
+  "elements": [
+    {"type":"node","id":420001,"lat":45.70422,"lon":10.22856,"timestamp":"2026-07-01T00:00:00Z","tags":{"highway":"speed_camera","ref":"SS 42","direction":"35","maxspeed":"90"}},
+    {"type":"node","id":420002,"lat":43.76873,"lon":11.25597,"timestamp":"2026-07-01T00:00:00Z","tags":{"highway":"speed_camera","name":"Viale Amendola","direction":"310","maxspeed":"50 km/h"}},
+    {"type":"node","id":420003,"lat":41.90278,"lon":12.49636,"timestamp":"2026-07-01T00:00:00Z","tags":{"highway":"speed_camera","name":"Area urbana campione","direction":"90","maxspeed":"50"}},
+    {"type":"node","id":420004,"lat":41.9027801,"lon":12.4963601,"timestamp":"2026-06-30T00:00:00Z","tags":{"highway":"speed_camera","name":"Duplicato meno recente","direction":"90","maxspeed":"50"}}
+  ]
+}

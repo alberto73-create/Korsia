@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "id": "it-sample",
+  "label": "Campione controlli Italia",
+  "coverage": "Campione limitato: Brescia, Firenze e Roma (non completo)",
+  "version": "2026-07-01",
+  "lastUpdated": "2026-07-01",
+  "source": "Korsia authorized sample dataset",
+  "sourceUrl": "/data/SOURCES.md",
+  "license": "CC0-1.0",
+  "attribution": "Korsia sample data (CC0-1.0)",
+  "items": [
+    {
+      "id": "it-korsia-sample-node-420001",
+      "type": "speed_camera",
+      "latitude": 45.70422,
+      "longitude": 10.22856,
+      "roadName": "SS 42",
+      "direction": 35,
+      "speedLimit": 90,
+      "country": "IT",
+      "source": "Korsia authorized sample dataset",
+      "sourceId": "node/420001",
+      "lastUpdated": "2026-07-01"
+    },
+    {
+      "id": "it-korsia-sample-node-420002",
+      "type": "speed_camera",
+      "latitude": 43.76873,
+      "longitude": 11.25597,
+      "roadName": "Viale Amendola",
+      "direction": 310,
+      "speedLimit": 50,
+      "country": "IT",
+      "source": "Korsia authorized sample dataset",
+      "sourceId": "node/420002",
+      "lastUpdated": "2026-07-01"
+    },
+    {
+      "id": "it-korsia-sample-node-420003",
+      "type": "speed_camera",
+      "latitude": 41.90278,
+      "longitude": 12.49636,
+      "roadName": "Area urbana campione",
+      "direction": 90,
+      "speedLimit": 50,
+      "country": "IT",
+      "source": "Korsia authorized sample dataset",
+      "sourceId": "node/420003",
+      "lastUpdated": "2026-07-01"
+    }
+  ]
+}

@@ -1,10 +1,11 @@
 import '../css/styles.css';
 import { GPSService } from './gps.js';
 import {
-  autoUpdateDemoPackage,
+  autoUpdatePackages,
+  downloadPackage,
   getMeta,
+  getPackageStates,
   loadCameraPackage,
-  updateDemoPackage,
 } from './database.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { AlertEngine, findRelevantCamera, formatDistance } from './alerts.js';
@@ -22,6 +23,7 @@ const state = {
   cameras: [],
   pkg: null,
   meta: null,
+  packages: [],
   updateStatus: 'Pronto',
   settings: loadSettings(),
   next: null,
@@ -122,8 +124,9 @@ function dashboard() {
         </div>
         <div class="card">
           <div class="label">Database</div>
-          <div class="value">${state.pkg?.lastUpdated ? `Aggiornato ${state.pkg.lastUpdated}` : 'Demo locale'}</div>
-          <div class="muted">${state.cameras.length} controlli conosciuti</div>
+          <div class="value">${state.pkg?.label || 'Nessun pacchetto'}</div>
+          <div class="muted">${state.pkg ? `${state.pkg.coverage} · ${state.cameras.length} record · dati ${state.pkg.lastUpdated}` : 'Copertura non disponibile'}</div>
+          <div class="muted">Fonte: ${state.pkg?.source || 'non disponibile'}</div>
           <div class="muted">Auto update: ${state.updateStatus}</div>
         </div>
         <div class="card span">
@@ -182,18 +185,20 @@ function maps() {
     <main class="screen ${state.screen === 'maps' ? 'active' : ''}">
       <div class="card">
         <h2>Mappe e download</h2>
-        <p class="muted">Una sola vista mappa: online usa OpenStreetMap, offline usa il pacchetto locale già scaricato. Il download mappe resta nella lista aree sotto.</p>
+        <p class="muted">I pacchetti elencano esattamente copertura e quantità di record; non rappresentano una mappa stradale completa.</p>
         <a class="secondary download-apk" href="/downloads/speed-guard.apk" download>Scarica APK dal sito</a>
         <p class="muted">Se il file non esiste ancora, carica l'APK generato in <code>public/downloads/speed-guard.apk</code>.</p>
         ${mapDisplay()}
         <div class="list">
-          ${['Italia demo', 'Francia', 'Svizzera', 'Austria', 'Europa'].map((name, index) => `
+          ${state.packages.map((entry) => `
             <div class="download">
               <div>
-                <b>${name}</b>
-                <div class="muted">${index ? 'Non scaricato' : `Scaricato · ${state.pkg?.lastUpdated || 'demo'} · ${state.cameras.length} controlli`}</div>
+                <b>${entry.label}</b>
+                <div class="muted">Copertura: ${entry.coverage} · ${entry.recordCount} record</div>
+                <div class="muted">Fonte: <a href="${entry.sourceUrl}" target="_blank" rel="noreferrer">${entry.source}</a> · ${entry.license} · dati ${entry.lastUpdated}</div>
+                <div class="muted">${entry.localMeta ? `Scaricato: versione ${entry.localMeta.version}` : 'Non scaricato'}</div>
               </div>
-              <button class="secondary" ${index ? 'disabled' : ''} data-update-db="${index === 0 ? 'it-demo' : ''}">${index ? 'Prossimamente' : 'Aggiorna ora'}</button>
+              <button class="secondary" data-update-db="${entry.id}">${entry.localMeta ? 'Aggiorna' : 'Scarica'}</button>
             </div>`).join('')}
         </div>
         <div class="card nested">
@@ -290,7 +295,7 @@ function mapPreview() {
   }).join('');
 
   return `
-    <div class="mini-map" aria-label="Mappa schematica controlli demo">
+    <div class="mini-map" aria-label="Mappa schematica dei record scaricati">
       <div class="map-grid"></div>
       <div class="map-road map-road-a"></div>
       <div class="map-road map-road-b"></div>
@@ -472,10 +477,11 @@ function bind() {
       render();
 
       try {
-        state.pkg = await updateDemoPackage();
+        state.pkg = await downloadPackage(button.dataset.updateDb);
         state.cameras = state.pkg.items;
-        state.meta = await getMeta();
-        state.updateStatus = 'Aggiornato manualmente';
+        state.meta = await getMeta(state.pkg.id);
+        state.packages = await getPackageStates();
+        state.updateStatus = 'Pacchetto verificato e salvato';
       } catch (error) {
         state.updateStatus = `Errore aggiornamento: ${error.message}`;
       }
@@ -514,14 +520,15 @@ function toggleMoto() {
 }
 
 async function refreshPackageFromAutoUpdate() {
-  const result = await autoUpdateDemoPackage({ online: state.online });
-
-  state.pkg = result.package;
-  state.cameras = result.package.items;
-  state.meta = await getMeta();
+  const result = await autoUpdatePackages({ online: state.online });
+  state.pkg = await loadCameraPackage(state.pkg?.id);
+  state.cameras = state.pkg.items;
+  state.meta = await getMeta(state.pkg.id);
+  state.packages = await getPackageStates();
 
   if (result.status === 'updated') state.updateStatus = 'Aggiornato automaticamente';
   if (result.status === 'not-due') state.updateStatus = 'Già aggiornato questa settimana';
+  if (result.status === 'current') state.updateStatus = 'Pacchetti già aggiornati';
   if (result.status === 'offline') state.updateStatus = 'Offline, uso copia locale';
   if (result.status === 'failed') state.updateStatus = 'Aggiornamento fallito, uso copia locale';
 }
@@ -562,7 +569,8 @@ loadCameraPackage()
   .then(async (pkg) => {
     state.pkg = pkg;
     state.cameras = pkg.items;
-    state.meta = await getMeta();
+    state.meta = await getMeta(pkg.id);
+    state.packages = await getPackageStates();
     render();
     await refreshPackageFromAutoUpdate();
     render();
