@@ -8,7 +8,7 @@ Al primo avvio viene scaricato il primo pacchetto dell'indice; successivamente l
 
 ## Schema
 
-Il formato pacchetto `schemaVersion: 1` richiede metadati `id`, `label`, `coverage`, `version`, `lastUpdated`, `source`, `sourceUrl`, `license`, `attribution` e `items`. Ogni record richiede ID univoco, tipo, coordinate valide, strada, paese, fonte e data; direzione è `null` oppure 0–359 e limite è `null` oppure un intero 1–300.
+Il formato pacchetto `schemaVersion: 1` richiede metadati `id`, `label`, `coverage`, `version`, `lastUpdated`, `source`, `sourceUrl`, `license`, `attribution`, `directionConvention` e `items`. `directionConvention` deve essere `controlled_traffic`: `camera.direction` è il bearing di marcia della corsia/traffico controllato, in gradi da 0 incluso a 360 escluso, misurati in senso orario dal nord. Non è l'orientamento fisico dell'apparecchio né la direzione verso cui osserva. Ogni record richiede ID univoco, tipo, coordinate valide, strada, paese, fonte e data; direzione è `null` oppure 0–359 e limite è `null` oppure un intero 1–300.
 
 ## Import riproducibile
 
@@ -18,7 +18,7 @@ La sorgente congelata e il suo file di configurazione vivono in `data-sources/<a
 npm run data:build
 ```
 
-`scripts/build-camera-packages.mjs` normalizza coordinate a sei decimali, direzione modulo 360, limite numerico, provenienza e data; elimina duplicati sulla posizione arrotondata e direzione tenendo il record più recente; ordina gli ID; genera il JSON versionato e ricalcola dimensione, conteggio e SHA-256 dell'indice. `generatedAt` viene dalla configurazione, quindi due esecuzioni sullo stesso snapshot producono gli stessi byte.
+`scripts/build-camera-packages.mjs` normalizza coordinate a sei decimali, direzione modulo 360, limite numerico, provenienza e data; elimina duplicati sulla posizione arrotondata e direzione tenendo il record più recente; ordina gli ID; genera il JSON versionato e ricalcola dimensione, conteggio e SHA-256 dell'indice. Ogni configurazione di import deve dichiarare `sourceDirectionConvention`: `controlled_traffic` conserva il bearing della sorgente, mentre `observation_direction` lo ruota di 180° per ottenere la direzione di marcia del traffico osservato. L'orientamento dell'involucro dell'apparecchio non è importabile senza conoscere la sua relazione con la linea di osservazione. `generatedAt` viene dalla configurazione, quindi due esecuzioni sullo stesso snapshot producono gli stessi byte.
 
 Per aggiungere una fonte: conservare uno snapshot autorizzato, aggiungere una configurazione e passarla allo script. La build viene bloccata se `redistributionApproved` non è `true`; quel flag va impostato solo dopo aver archiviato licenza, attribuzione, origine, data della verifica e condizioni di ridistribuzione. Non pubblicare un dump live senza uno snapshot: non sarebbe riproducibile.
 

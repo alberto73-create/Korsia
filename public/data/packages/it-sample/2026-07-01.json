@@ -9,6 +9,7 @@
   "sourceUrl": "/data/SOURCES.md",
   "license": "CC0-1.0",
   "attribution": "Korsia sample data (CC0-1.0)",
+  "directionConvention": "controlled_traffic",
   "items": [
     {
       "id": "it-korsia-sample-node-420001",
