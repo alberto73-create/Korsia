@@ -8,6 +8,7 @@
   "generatedAt": "2026-07-01T00:00:00Z",
   "source": "Korsia authorized sample dataset",
   "sourceSlug": "korsia-sample",
+  "sourceDirectionConvention": "controlled_traffic",
   "sourceUrl": "/data/SOURCES.md",
   "license": "CC0-1.0",
   "attribution": "Korsia sample data (CC0-1.0)",

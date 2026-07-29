@@ -58,6 +58,7 @@ export function validatePackageIndex(index) {
 export function validateCameraPackage(pkg, expected) {
   if (pkg?.schemaVersion !== PACKAGE_SCHEMA_VERSION || !Array.isArray(pkg.items)) throw new Error('Schema pacchetto non valido');
   ['id', 'label', 'coverage', 'version', 'lastUpdated', 'source', 'sourceUrl', 'license', 'attribution'].forEach((field) => assertString(pkg[field], field));
+  if (pkg.directionConvention !== 'controlled_traffic') throw new Error('Convenzione direzione non valida');
   if (expected && (pkg.id !== expected.id || pkg.version !== expected.version || pkg.items.length !== expected.recordCount)) {
     throw new Error('Il pacchetto non corrisponde all’indice');
   }

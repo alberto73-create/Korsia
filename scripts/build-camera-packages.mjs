@@ -11,10 +11,14 @@ function number(value) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-export function normalizeDirection(value) {
+export function normalizeDirection(value, sourceConvention = 'controlled_traffic') {
   const parsed = number(value);
   if (parsed === null) return null;
-  return ((Math.round(parsed) % 360) + 360) % 360;
+  if (!['controlled_traffic', 'observation_direction'].includes(sourceConvention)) {
+    throw new Error(`Convenzione direzione sorgente non supportata: ${sourceConvention}`);
+  }
+  const offset = sourceConvention === 'observation_direction' ? 180 : 0;
+  return ((Math.round(parsed + offset) % 360) + 360) % 360;
 }
 
 export function normalizeSpeedLimit(value) {
@@ -37,7 +41,7 @@ export function normalizeRecords(raw, config) {
       latitude: Number(latitude.toFixed(6)),
       longitude: Number(longitude.toFixed(6)),
       roadName: String(tags.name || tags.ref || tags['addr:street'] || 'Strada non specificata').trim(),
-      direction: normalizeDirection(tags.direction),
+      direction: normalizeDirection(tags.direction, config.sourceDirectionConvention),
       speedLimit: normalizeSpeedLimit(tags.maxspeed),
       country: config.country,
       source: config.source,
@@ -54,6 +58,7 @@ export function normalizeRecords(raw, config) {
 export async function build(configPath) {
   const config = JSON.parse(await readFile(configPath, 'utf8'));
   if (!ISO_DATE.test(config.dataUpdatedAt) || !config.redistributionApproved) throw new Error('Metadati licenza/data incompleti: pubblicazione bloccata');
+  if (!['controlled_traffic', 'observation_direction'].includes(config.sourceDirectionConvention)) throw new Error('Convenzione direzione sorgente mancante o non supportata');
   const raw = JSON.parse(await readFile(path.resolve(path.dirname(configPath), config.input), 'utf8'));
   const items = normalizeRecords(raw, config);
   const pkg = {
@@ -67,6 +72,7 @@ export async function build(configPath) {
     sourceUrl: config.sourceUrl,
     license: config.license,
     attribution: config.attribution,
+    directionConvention: 'controlled_traffic',
     items,
   };
   const body = `${JSON.stringify(pkg, null, 2)}\n`;
