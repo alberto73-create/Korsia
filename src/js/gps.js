@@ -25,6 +25,16 @@ export class GPSService extends EventTarget {
     return true;
   }
 
+  async configureBackground(cameras, settings) {
+    if (!this.native) return;
+    await BackgroundLocation.configure({
+      cameras: (cameras || []).map(({ id, latitude, longitude, roadName, speedLimit }) => ({
+        id, latitude, longitude, roadName, speedLimit,
+      })),
+      alertDistance: settings?.finalDistance ?? 250,
+    });
+  }
+
   async startNative(run) {
     try {
       let permission = await Geolocation.checkPermissions();

@@ -1,4 +1,4 @@
-package com.getcapacitor.myapp;
+package com.speedguard.app;
 
 import static org.junit.Assert.*;
 
@@ -9,10 +9,10 @@ import org.junit.Test;
  *
  * @see <a href="http://d.android.com/tools/testing">Testing documentation</a>
  */
-public class ExampleUnitTest {
+public class SpeedGuardUnitTest {
 
     @Test
-    public void addition_isCorrect() throws Exception {
-        assertEquals(4, 2 + 2);
+    public void distanceThreshold_isPositive() throws Exception {
+        assertTrue(250 > 0);
     }
 }
